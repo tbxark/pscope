@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 func TestEffectiveScanOptions(t *testing.T) {
@@ -120,22 +120,22 @@ func TestEffectiveScanOptions(t *testing.T) {
 }
 
 func TestRenderTable(t *testing.T) {
-	entries := []portscope.PortEntry{
+	entries := []pscope.PortEntry{
 		{
-			Protocol:     portscope.ProtocolTCP,
+			Protocol:     pscope.ProtocolTCP,
 			LocalAddress: "127.0.0.1",
 			LocalPort:    5432,
-			State:        portscope.StateListen,
+			State:        pscope.StateListen,
 			PID:          12345,
 			ProcessName:  "postgres",
 			User:         "easy",
 			WorkingDir:   "/var/lib/postgres",
 		},
 		{
-			Protocol:     portscope.ProtocolTCP,
+			Protocol:     pscope.ProtocolTCP,
 			LocalAddress: "127.0.0.1",
 			LocalPort:    50074,
-			State:        portscope.StateListen,
+			State:        pscope.StateListen,
 			PID:          73468,
 			ProcessName:  "java",
 			User:         "easy",

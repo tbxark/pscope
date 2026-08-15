@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type SortField int
@@ -62,7 +62,7 @@ func (f SortField) String() string {
 	}
 }
 
-func Sort(entries []portscope.PortEntry, field SortField, desc bool) {
+func Sort(entries []pscope.PortEntry, field SortField, desc bool) {
 	sort.SliceStable(entries, func(i, j int) bool {
 		a, b := entries[i], entries[j]
 		cmp := compareField(a, b, field)
@@ -88,7 +88,7 @@ func Sort(entries []portscope.PortEntry, field SortField, desc bool) {
 	})
 }
 
-func compareField(a, b portscope.PortEntry, field SortField) int {
+func compareField(a, b pscope.PortEntry, field SortField) int {
 	switch field {
 	case SortPort:
 		return cmpInt(a.LocalPort, b.LocalPort)

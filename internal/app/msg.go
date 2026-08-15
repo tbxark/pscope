@@ -3,13 +3,13 @@ package app
 import (
 	"time"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type scanStartedMsg struct{}
 
 type scanFinishedMsg struct {
-	Result portscope.ScanResult
+	Result pscope.ScanResult
 }
 
 type scanFailedMsg struct {

@@ -3,58 +3,58 @@ package filter
 import (
 	"testing"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
-func fixture() []portscope.PortEntry {
-	return []portscope.PortEntry{
+func fixture() []pscope.PortEntry {
+	return []pscope.PortEntry{
 		{
-			Protocol:     portscope.ProtocolTCP,
+			Protocol:     pscope.ProtocolTCP,
 			LocalAddress: "127.0.0.1",
 			LocalPort:    5432,
-			State:        portscope.StateListen,
+			State:        pscope.StateListen,
 			PID:          1001,
 			ProcessName:  "postgres",
 			User:         "easy",
 			IsLoopback:   true,
 		},
 		{
-			Protocol:     portscope.ProtocolTCP,
+			Protocol:     pscope.ProtocolTCP,
 			LocalAddress: "0.0.0.0",
 			LocalPort:    8080,
-			State:        portscope.StateListen,
+			State:        pscope.StateListen,
 			PID:          1002,
 			ProcessName:  "java",
 			User:         "easy",
 			IsExternal:   true,
 		},
 		{
-			Protocol:     portscope.ProtocolUDP,
+			Protocol:     pscope.ProtocolUDP,
 			LocalAddress: "0.0.0.0",
 			LocalPort:    53,
-			State:        portscope.StateUnknown,
+			State:        pscope.StateUnknown,
 			PID:          1003,
 			ProcessName:  "dnsmasq",
 			User:         "root",
 			IsExternal:   true,
 		},
 		{
-			Protocol:      portscope.ProtocolTCP,
+			Protocol:      pscope.ProtocolTCP,
 			LocalAddress:  "127.0.0.1",
 			LocalPort:     50074,
 			RemoteAddress: "127.0.0.1",
 			RemotePort:    443,
-			State:         portscope.StateEstablished,
+			State:         pscope.StateEstablished,
 			PID:           1004,
 			ProcessName:   "curl",
 			User:          "easy",
 			IsLoopback:    true,
 		},
 		{
-			Protocol:     portscope.ProtocolTCP,
+			Protocol:     pscope.ProtocolTCP,
 			LocalAddress: "0.0.0.0",
 			LocalPort:    8081,
-			State:        portscope.StateListen,
+			State:        pscope.StateListen,
 			PID:          1005,
 			ProcessName:  "java",
 			User:         "easy",
@@ -62,10 +62,10 @@ func fixture() []portscope.PortEntry {
 			CommandLine:  []string{"java", "-jar", "app.jar"},
 		},
 		{
-			Protocol:     portscope.ProtocolTCP,
+			Protocol:     pscope.ProtocolTCP,
 			LocalAddress: "127.0.0.1",
 			LocalPort:    3000,
-			State:        portscope.StateListen,
+			State:        pscope.StateListen,
 			PID:          1006,
 			ProcessName:  "node",
 			User:         "easy",
@@ -80,13 +80,13 @@ func TestModeListeningDropsEstablishedKeepsUDP(t *testing.T) {
 		t.Fatalf("expected 5 entries, got %d", len(out))
 	}
 	for _, e := range out {
-		if e.State == portscope.StateEstablished {
+		if e.State == pscope.StateEstablished {
 			t.Fatalf("ESTABLISHED entry should be dropped")
 		}
 	}
 	hasUDP := false
 	for _, e := range out {
-		if e.Protocol == portscope.ProtocolUDP {
+		if e.Protocol == pscope.ProtocolUDP {
 			hasUDP = true
 		}
 	}
@@ -106,7 +106,7 @@ func TestModeAllKeepsEverything(t *testing.T) {
 func TestProtocolTCPFilter(t *testing.T) {
 	out := Apply(fixture(), Options{Mode: ModeAll, Protocol: ProtoTCP})
 	for _, e := range out {
-		if e.Protocol != portscope.ProtocolTCP {
+		if e.Protocol != pscope.ProtocolTCP {
 			t.Fatalf("expected only TCP, got %s", e.Protocol)
 		}
 	}
@@ -120,7 +120,7 @@ func TestProtocolUDPFilter(t *testing.T) {
 	if len(out) != 1 {
 		t.Fatalf("expected 1 UDP entry, got %d", len(out))
 	}
-	if out[0].Protocol != portscope.ProtocolUDP {
+	if out[0].Protocol != pscope.ProtocolUDP {
 		t.Fatalf("expected UDP, got %s", out[0].Protocol)
 	}
 }
@@ -223,7 +223,7 @@ func TestEmptyOptionsReturnsInputUnchanged(t *testing.T) {
 
 func TestApplyDoesNotMutateInput(t *testing.T) {
 	in := fixture()
-	original := make([]portscope.PortEntry, len(in))
+	original := make([]pscope.PortEntry, len(in))
 	copy(original, in)
 	_ = Apply(in, Options{Mode: ModeListening, Protocol: ProtoTCP, Query: "java"})
 	if len(in) != len(original) {

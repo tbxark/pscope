@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	atotto "github.com/atotto/clipboard"
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 var writer func(string) error = atotto.WriteAll
@@ -33,6 +33,6 @@ func CopyPath(path string) error {
 	return Copy(path)
 }
 
-func CopyEntrySummary(e portscope.PortEntry) error {
+func CopyEntrySummary(e pscope.PortEntry) error {
 	return Copy(e.Summary())
 }

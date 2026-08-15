@@ -7,9 +7,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
-	"github.com/tbxark/portscope/internal/config"
-	"github.com/tbxark/portscope/internal/filter"
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/internal/config"
+	"github.com/tbxark/pscope/internal/filter"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 // chromeBase is the number of panel rows the table cannot use: the top border,
@@ -21,8 +21,8 @@ type columnDef struct {
 	Min     int
 	Weight  int
 	Enabled func(cols config.ColumnsConfig) bool
-	Value   func(e portscope.PortEntry) string
-	Style   func(t Theme, e portscope.PortEntry) lipgloss.Style
+	Value   func(e pscope.PortEntry) string
+	Style   func(t Theme, e pscope.PortEntry) lipgloss.Style
 	// Shorten overrides how an oversized value is cut down to the column
 	// width. Paths use it to elide their middle instead of their tail.
 	Shorten func(s string, width int) string
@@ -30,53 +30,53 @@ type columnDef struct {
 
 func columnDefs() []columnDef {
 	return []columnDef{
-		{Title: "Port", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.Port }, Value: func(e portscope.PortEntry) string {
+		{Title: "Port", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.Port }, Value: func(e pscope.PortEntry) string {
 			return fmt.Sprintf("%d", e.LocalPort)
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style { return t.CellPort }},
-		{Title: "Proto", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.Proto }, Value: func(e portscope.PortEntry) string {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellPort }},
+		{Title: "Proto", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.Proto }, Value: func(e pscope.PortEntry) string {
 			return strings.ToUpper(string(e.Protocol))
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style {
-			if e.Protocol == portscope.ProtocolUDP {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
+			if e.Protocol == pscope.ProtocolUDP {
 				return t.CellUDP
 			}
 			return t.CellTCP
 		}},
-		{Title: "State", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.State }, Value: func(e portscope.PortEntry) string {
+		{Title: "State", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.State }, Value: func(e pscope.PortEntry) string {
 			return string(e.State)
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
 			switch e.State {
-			case portscope.StateListen:
+			case pscope.StateListen:
 				return t.CellListen
-			case portscope.StateEstablished:
+			case pscope.StateEstablished:
 				return t.CellActive
 			default:
 				return t.CellIdle
 			}
 		}},
-		{Title: "Process", Min: 8, Weight: 3, Enabled: func(c config.ColumnsConfig) bool { return c.Process }, Value: func(e portscope.PortEntry) string {
+		{Title: "Process", Min: 8, Weight: 3, Enabled: func(c config.ColumnsConfig) bool { return c.Process }, Value: func(e pscope.PortEntry) string {
 			return e.ProcessName
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style { return t.CellProcess }},
-		{Title: "PID", Min: 6, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.PID }, Value: func(e portscope.PortEntry) string {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellProcess }},
+		{Title: "PID", Min: 6, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.PID }, Value: func(e pscope.PortEntry) string {
 			return fmt.Sprintf("%d", e.PID)
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style { return t.CellMuted }},
-		{Title: "Address", Min: 9, Weight: 2, Enabled: func(c config.ColumnsConfig) bool { return c.Address }, Value: func(e portscope.PortEntry) string {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellMuted }},
+		{Title: "Address", Min: 9, Weight: 2, Enabled: func(c config.ColumnsConfig) bool { return c.Address }, Value: func(e pscope.PortEntry) string {
 			return e.LocalAddress
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
 			if e.IsExternal {
 				return t.CellExposed
 			}
 			return t.CellMuted
 		}},
-		{Title: "User", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.User }, Value: func(e portscope.PortEntry) string {
+		{Title: "User", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.User }, Value: func(e pscope.PortEntry) string {
 			return e.User
-		}, Style: func(t Theme, e portscope.PortEntry) lipgloss.Style { return t.CellMuted }},
-		{Title: "Directory", Min: 8, Weight: 4, Enabled: func(c config.ColumnsConfig) bool { return c.Directory }, Value: func(e portscope.PortEntry) string {
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellMuted }},
+		{Title: "Directory", Min: 8, Weight: 4, Enabled: func(c config.ColumnsConfig) bool { return c.Directory }, Value: func(e pscope.PortEntry) string {
 			return e.WorkingDir
 		}, Shorten: truncatePath},
-		{Title: "Executable", Min: 8, Weight: 3, Enabled: func(c config.ColumnsConfig) bool { return c.Executable }, Value: func(e portscope.PortEntry) string {
+		{Title: "Executable", Min: 8, Weight: 3, Enabled: func(c config.ColumnsConfig) bool { return c.Executable }, Value: func(e pscope.PortEntry) string {
 			return e.ExecutablePath
 		}, Shorten: truncatePath},
-		{Title: "Command", Min: 10, Weight: 4, Enabled: func(c config.ColumnsConfig) bool { return c.Command }, Value: func(e portscope.PortEntry) string {
+		{Title: "Command", Min: 10, Weight: 4, Enabled: func(c config.ColumnsConfig) bool { return c.Command }, Value: func(e pscope.PortEntry) string {
 			return joinCmd(e.CommandLine)
 		}},
 	}
@@ -142,7 +142,7 @@ func (m Model) viewport() (start, end int) {
 // and the current view settings embedded in it.
 func (m Model) renderTopFrame() string {
 	left := []tab{
-		m.tabOf("", "portscope"),
+		m.tabOf("", "pscope"),
 		m.procFilterTab(),
 		m.searchTab(),
 	}
@@ -562,14 +562,14 @@ func (m Model) renderDetail() string {
 	}
 
 	protoStyle := m.theme.CellTCP
-	if entry.Protocol == portscope.ProtocolUDP {
+	if entry.Protocol == pscope.ProtocolUDP {
 		protoStyle = m.theme.CellUDP
 	}
 	stateStyle := m.theme.CellIdle
 	switch entry.State {
-	case portscope.StateListen:
+	case pscope.StateListen:
 		stateStyle = m.theme.CellListen
-	case portscope.StateEstablished:
+	case pscope.StateEstablished:
 		stateStyle = m.theme.CellActive
 	}
 
@@ -691,7 +691,7 @@ func (m Model) renderHelp() string {
 	}
 
 	lines := append([]string{
-		spread(m.theme.ModalTitle.Render("PortScope"), m.theme.Hint.Render(hint), inner),
+		spread(m.theme.ModalTitle.Render("PScope"), m.theme.Hint.Render(hint), inner),
 		m.theme.Rule.Render(strings.Repeat("─", inner)),
 	}, body...)
 	return m.modalStyle(m.theme.Modal, inner).Render(strings.Join(lines, "\n"))
@@ -910,14 +910,14 @@ func spread(left, right string, width int) string {
 	return left + strings.Repeat(" ", gap) + right
 }
 
-func countSummary(entries []portscope.PortEntry) (tcp, udp, listen, external int) {
+func countSummary(entries []pscope.PortEntry) (tcp, udp, listen, external int) {
 	for _, e := range entries {
-		if e.Protocol == portscope.ProtocolTCP {
+		if e.Protocol == pscope.ProtocolTCP {
 			tcp++
-		} else if e.Protocol == portscope.ProtocolUDP {
+		} else if e.Protocol == pscope.ProtocolUDP {
 			udp++
 		}
-		if e.State == portscope.StateListen || e.Protocol == portscope.ProtocolUDP {
+		if e.State == pscope.StateListen || e.Protocol == pscope.ProtocolUDP {
 			listen++
 		}
 		if e.IsExternal {

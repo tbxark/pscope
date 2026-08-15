@@ -3,15 +3,15 @@ package filter
 import (
 	"testing"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
-func sortFixture() []portscope.PortEntry {
-	return []portscope.PortEntry{
-		{Protocol: portscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 8080, PID: 1002, ProcessName: "java", State: portscope.StateListen, User: "easy"},
-		{Protocol: portscope.ProtocolUDP, LocalAddress: "0.0.0.0", LocalPort: 53, PID: 1003, ProcessName: "dnsmasq", State: portscope.StateUnknown, User: "root"},
-		{Protocol: portscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 3000, PID: 1006, ProcessName: "node", State: portscope.StateListen, User: "easy"},
-		{Protocol: portscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 5432, PID: 1001, ProcessName: "postgres", State: portscope.StateListen, User: "easy"},
+func sortFixture() []pscope.PortEntry {
+	return []pscope.PortEntry{
+		{Protocol: pscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 8080, PID: 1002, ProcessName: "java", State: pscope.StateListen, User: "easy"},
+		{Protocol: pscope.ProtocolUDP, LocalAddress: "0.0.0.0", LocalPort: 53, PID: 1003, ProcessName: "dnsmasq", State: pscope.StateUnknown, User: "root"},
+		{Protocol: pscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 3000, PID: 1006, ProcessName: "node", State: pscope.StateListen, User: "easy"},
+		{Protocol: pscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 5432, PID: 1001, ProcessName: "postgres", State: pscope.StateListen, User: "easy"},
 	}
 }
 

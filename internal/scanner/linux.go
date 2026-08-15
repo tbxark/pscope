@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type linuxScanner struct{}
@@ -23,9 +23,9 @@ func newLinuxScanner() Scanner {
 	return &linuxScanner{}
 }
 
-func (s *linuxScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.ScanResult, error) {
+func (s *linuxScanner) Scan(ctx context.Context, opts ScanOptions) (pscope.ScanResult, error) {
 	start := time.Now()
-	result := portscope.ScanResult{ScannedAt: start}
+	result := pscope.ScanResult{ScannedAt: start}
 
 	cmdCtx, cancel := context.WithTimeout(ctx, applyDefaultTimeout(opts.Timeout))
 	defer cancel()
@@ -47,7 +47,7 @@ func (s *linuxScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.Sc
 	entries = filterEntries(entries, opts)
 
 	for i := range entries {
-		entries[i].IsLoopback, entries[i].IsExternal = portscope.ClassifyAddress(entries[i].LocalAddress)
+		entries[i].IsLoopback, entries[i].IsExternal = pscope.ClassifyAddress(entries[i].LocalAddress)
 	}
 
 	if opts.ResolveProcess || opts.ResolveCWD {
@@ -61,7 +61,7 @@ func (s *linuxScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.Sc
 	return result, nil
 }
 
-func resolveProcessesLinux(ctx context.Context, entries []portscope.PortEntry, opts ScanOptions, result *portscope.ScanResult) {
+func resolveProcessesLinux(ctx context.Context, entries []pscope.PortEntry, opts ScanOptions, result *pscope.ScanResult) {
 	pids := make(map[int]struct{})
 	for _, e := range entries {
 		if e.PID > 0 {
@@ -83,7 +83,7 @@ func resolveProcessesLinux(ctx context.Context, entries []portscope.PortEntry, o
 	var (
 		mu      sync.Mutex
 		details = make(map[int]procDetails, len(pids))
-		errs    []portscope.ScanError
+		errs    []pscope.ScanError
 	)
 
 	sem := make(chan struct{}, 8)
@@ -105,14 +105,14 @@ func resolveProcessesLinux(ctx context.Context, entries []portscope.PortEntry, o
 					d.exe = exe
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "readlink exe", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "readlink exe", Err: err.Error()})
 					mu.Unlock()
 				}
 				if raw, err := os.ReadFile(filepath.Join(base, "cmdline")); err == nil {
 					d.cmd = parseProcCmdline(raw)
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "read cmdline", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "read cmdline", Err: err.Error()})
 					mu.Unlock()
 				}
 				if name, uid, err := readProcStatus(filepath.Join(base, "status")); err == nil {
@@ -124,7 +124,7 @@ func resolveProcessesLinux(ctx context.Context, entries []portscope.PortEntry, o
 					}
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "read status", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "read status", Err: err.Error()})
 					mu.Unlock()
 				}
 			}
@@ -133,7 +133,7 @@ func resolveProcessesLinux(ctx context.Context, entries []portscope.PortEntry, o
 					d.cwd = cwd
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "readlink cwd", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "readlink cwd", Err: err.Error()})
 					mu.Unlock()
 				}
 			}

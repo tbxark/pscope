@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type Mode int
@@ -52,23 +52,23 @@ func CommonPortsSet(ports []int) map[int]bool {
 	return set
 }
 
-func Apply(entries []portscope.PortEntry, opts Options) []portscope.PortEntry {
+func Apply(entries []pscope.PortEntry, opts Options) []pscope.PortEntry {
 	query := strings.ToLower(strings.TrimSpace(opts.Query))
 	process := strings.ToLower(strings.TrimSpace(opts.Process))
-	out := make([]portscope.PortEntry, 0, len(entries))
+	out := make([]pscope.PortEntry, 0, len(entries))
 	for _, e := range entries {
 		if opts.Mode == ModeListening {
-			if e.State != portscope.StateListen && e.Protocol != portscope.ProtocolUDP {
+			if e.State != pscope.StateListen && e.Protocol != pscope.ProtocolUDP {
 				continue
 			}
 		}
 		switch opts.Protocol {
 		case ProtoTCP:
-			if e.Protocol != portscope.ProtocolTCP {
+			if e.Protocol != pscope.ProtocolTCP {
 				continue
 			}
 		case ProtoUDP:
-			if e.Protocol != portscope.ProtocolUDP {
+			if e.Protocol != pscope.ProtocolUDP {
 				continue
 			}
 		}
@@ -104,7 +104,7 @@ func Apply(entries []portscope.PortEntry, opts Options) []portscope.PortEntry {
 	return out
 }
 
-func matchQuery(e portscope.PortEntry, q string) bool {
+func matchQuery(e pscope.PortEntry, q string) bool {
 	if strings.Contains(strconv.Itoa(e.LocalPort), q) {
 		return true
 	}

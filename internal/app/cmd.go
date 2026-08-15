@@ -6,9 +6,9 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/tbxark/portscope/internal/clipboard"
-	"github.com/tbxark/portscope/internal/kill"
-	"github.com/tbxark/portscope/internal/scanner"
+	"github.com/tbxark/pscope/internal/clipboard"
+	"github.com/tbxark/pscope/internal/kill"
+	"github.com/tbxark/pscope/internal/scanner"
 )
 
 func scanCmd(s scanner.Scanner, opts scanner.ScanOptions) tea.Cmd {

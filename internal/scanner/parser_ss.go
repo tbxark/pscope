@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 // users:(("name",pid=123,fd=4),("other",pid=456,fd=5))
@@ -13,12 +13,12 @@ var ssUsersRe = regexp.MustCompile(`\("([^"]+)",pid=(\d+),fd=\d+\)`)
 
 // parseSSOutput parses `ss -tuanpH` output. -H suppresses the header so the
 // first column is always Netid (tcp/udp).
-func parseSSOutput(raw string) ([]portscope.PortEntry, error) {
+func parseSSOutput(raw string) ([]pscope.PortEntry, error) {
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}
 
-	var entries []portscope.PortEntry
+	var entries []pscope.PortEntry
 
 	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimRight(line, "\r")
@@ -40,12 +40,12 @@ func parseSSOutput(raw string) ([]portscope.PortEntry, error) {
 		}
 
 		netid := strings.ToLower(fields[0])
-		var proto portscope.Protocol
+		var proto pscope.Protocol
 		switch netid {
 		case "tcp", "tcp6":
-			proto = portscope.ProtocolTCP
+			proto = pscope.ProtocolTCP
 		case "udp", "udp6":
-			proto = portscope.ProtocolUDP
+			proto = pscope.ProtocolUDP
 		default:
 			continue
 		}
@@ -68,16 +68,16 @@ func parseSSOutput(raw string) ([]portscope.PortEntry, error) {
 			raddr, rport, _ = splitAddrPort(peerPart)
 		}
 
-		state := portscope.StateUnknown
+		state := pscope.StateUnknown
 		switch strings.ToUpper(stateStr) {
 		case "LISTEN":
-			state = portscope.StateListen
+			state = pscope.StateListen
 		case "ESTAB", "ESTABLISHED":
-			state = portscope.StateEstablished
+			state = pscope.StateEstablished
 		case "CLOSE-WAIT":
-			state = portscope.StateCloseWait
+			state = pscope.StateCloseWait
 		case "TIME-WAIT":
-			state = portscope.StateTimeWait
+			state = pscope.StateTimeWait
 		}
 
 		var pid int
@@ -90,7 +90,7 @@ func parseSSOutput(raw string) ([]portscope.PortEntry, error) {
 			}
 		}
 
-		entries = append(entries, portscope.PortEntry{
+		entries = append(entries, pscope.PortEntry{
 			Protocol:      proto,
 			LocalAddress:  laddr,
 			LocalPort:     lport,
@@ -99,7 +99,7 @@ func parseSSOutput(raw string) ([]portscope.PortEntry, error) {
 			State:         state,
 			PID:           pid,
 			ProcessName:   pname,
-			Source:        portscope.SourceSS,
+			Source:        pscope.SourceSS,
 		})
 	}
 

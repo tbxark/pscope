@@ -9,21 +9,21 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
-	"github.com/tbxark/portscope/internal/config"
-	"github.com/tbxark/portscope/internal/filter"
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/internal/config"
+	"github.com/tbxark/pscope/internal/filter"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
-func sampleEntries() []portscope.PortEntry {
-	return []portscope.PortEntry{
-		{Protocol: portscope.ProtocolTCP, LocalAddress: "0.0.0.0", LocalPort: 3000, State: portscope.StateListen,
-			PID: 4242, ProcessName: "node", User: "tbxark", WorkingDir: "/Users/tbxark/Repos/tbxark/portscope",
+func sampleEntries() []pscope.PortEntry {
+	return []pscope.PortEntry{
+		{Protocol: pscope.ProtocolTCP, LocalAddress: "0.0.0.0", LocalPort: 3000, State: pscope.StateListen,
+			PID: 4242, ProcessName: "node", User: "tbxark", WorkingDir: "/Users/tbxark/Repos/tbxark/pscope",
 			ExecutablePath: "/usr/local/bin/node", CommandLine: []string{"node", "server.js"}, IsExternal: true},
-		{Protocol: portscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 5432, State: portscope.StateListen,
+		{Protocol: pscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 5432, State: pscope.StateListen,
 			PID: 812, ProcessName: "postgres", User: "postgres", WorkingDir: "/usr/local/var/postgres"},
-		{Protocol: portscope.ProtocolUDP, LocalAddress: "::", LocalPort: 5353, State: portscope.StateUnknown,
+		{Protocol: pscope.ProtocolUDP, LocalAddress: "::", LocalPort: 5353, State: pscope.StateUnknown,
 			PID: 190, ProcessName: "mDNSResponder", User: "root", IsExternal: true, IsSystemProcess: true},
-		{Protocol: portscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 6379, State: portscope.StateEstablished,
+		{Protocol: pscope.ProtocolTCP, LocalAddress: "127.0.0.1", LocalPort: 6379, State: pscope.StateEstablished,
 			PID: 1337, ProcessName: "redis-server", User: "tbxark", WorkingDir: "/tmp"},
 	}
 }

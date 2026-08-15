@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type ScanOptions struct {
@@ -20,7 +20,7 @@ type ScanOptions struct {
 }
 
 type Scanner interface {
-	Scan(ctx context.Context, opts ScanOptions) (portscope.ScanResult, error)
+	Scan(ctx context.Context, opts ScanOptions) (pscope.ScanResult, error)
 }
 
 func NewScanner() Scanner {
@@ -40,8 +40,8 @@ func newUnsupportedScanner() Scanner {
 	return &unsupportedScanner{}
 }
 
-func (s *unsupportedScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.ScanResult, error) {
-	return portscope.ScanResult{}, errors.New("unsupported platform: " + runtime.GOOS)
+func (s *unsupportedScanner) Scan(ctx context.Context, opts ScanOptions) (pscope.ScanResult, error) {
+	return pscope.ScanResult{}, errors.New("unsupported platform: " + runtime.GOOS)
 }
 
 // applyDefaultTimeout returns 2s when the caller didn't set a timeout (SPEC 20.2).
@@ -54,17 +54,17 @@ func applyDefaultTimeout(t time.Duration) time.Duration {
 
 // filterEntries applies protocol and state filters from ScanOptions.
 // SPEC 13.1: UDP has no LISTEN state; treat all UDP endpoints as listenable.
-func filterEntries(entries []portscope.PortEntry, opts ScanOptions) []portscope.PortEntry {
+func filterEntries(entries []pscope.PortEntry, opts ScanOptions) []pscope.PortEntry {
 	out := entries[:0]
 	for _, e := range entries {
-		if e.Protocol == portscope.ProtocolTCP && !opts.IncludeTCP {
+		if e.Protocol == pscope.ProtocolTCP && !opts.IncludeTCP {
 			continue
 		}
-		if e.Protocol == portscope.ProtocolUDP && !opts.IncludeUDP {
+		if e.Protocol == pscope.ProtocolUDP && !opts.IncludeUDP {
 			continue
 		}
 		if opts.IncludeListening && !opts.IncludeAllStates {
-			if e.Protocol == portscope.ProtocolTCP && e.State != portscope.StateListen {
+			if e.Protocol == pscope.ProtocolTCP && e.State != pscope.StateListen {
 				continue
 			}
 		}

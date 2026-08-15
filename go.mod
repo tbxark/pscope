@@ -1,4 +1,4 @@
-module github.com/tbxark/portscope
+module github.com/tbxark/pscope
 
 go 1.26.3
 

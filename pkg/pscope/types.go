@@ -1,4 +1,4 @@
-package portscope
+package pscope
 
 import (
 	"fmt"

@@ -1,8 +1,8 @@
-# PortScope
+# PScope
 
 A fast, keyboard-first TUI for inspecting local port usage, owning processes, and working directories.
 
-PortScope is built with Go and [Bubble Tea](https://github.com/charmbracelet/bubbletea). It shows what's listening on your machine, which process owns each port, where that process lives, and lets you search, sort, filter, copy, and safely terminate processes — all from the terminal.
+PScope is built with Go and [Bubble Tea](https://github.com/charmbracelet/bubbletea). It shows what's listening on your machine, which process owns each port, where that process lives, and lets you search, sort, filter, copy, and safely terminate processes — all from the terminal.
 
 ## Features
 
@@ -28,15 +28,15 @@ PortScope is built with Go and [Bubble Tea](https://github.com/charmbracelet/bub
 ### From source
 
 ```sh
-go install github.com/tbxark/portscope/cmd/portscope@latest
+go install github.com/tbxark/pscope/cmd/pscope@latest
 ```
 
 ### Build locally
 
 ```sh
-git clone https://github.com/tbxark/portscope.git
-cd portscope
-go build -o portscope ./cmd/portscope
+git clone https://github.com/tbxark/pscope.git
+cd pscope
+go build -o pscope ./cmd/pscope
 ```
 
 ## Usage
@@ -44,44 +44,44 @@ go build -o portscope ./cmd/portscope
 Launch the interactive TUI:
 
 ```sh
-portscope
+pscope
 ```
 
 Show only listening ports:
 
 ```sh
-portscope --listen
+pscope --listen
 ```
 
 Filter by a specific port or PID:
 
 ```sh
-portscope --port 3000
-portscope --pid 12345
+pscope --port 3000
+pscope --pid 12345
 ```
 
 Pre-fill the search query:
 
 ```sh
-portscope --filter java
+pscope --filter java
 ```
 
 Auto-refresh every 2 seconds:
 
 ```sh
-portscope --watch 2s
+pscope --watch 2s
 ```
 
 Print JSON and exit:
 
 ```sh
-portscope --json
+pscope --json
 ```
 
 Print a plain table and exit (good for piping into `grep`, `awk`, etc.):
 
 ```sh
-portscope --no-tui --listen
+pscope --no-tui --listen
 ```
 
 ## Flags
@@ -111,7 +111,7 @@ portscope --no-tui --listen
 The list is drawn as one panel whose borders carry the interface, btop style:
 
 ```
-╭─┐portscope┌─┐f filter┌─┐/ search┌─┐a listening┌─┐s port↑┌───┐tcp 27  udp 7  listen 34┌─┐01:03:23┌─╮
+╭─┐pscope┌─┐f filter┌─┐/ search┌─┐a listening┌─┐s port↑┌─────┐tcp 27  udp 7  listen 34┌─┐01:03:23┌─╮
 │ PORT      PROTO   STATE    PROCESS       PID     ADDRESS     USER     DIRECTORY                 ↑│
 │ 3722      UDP     UNKNOWN  rapportd      655     0.0.0.0     tbxark   /                         ┃│
 │ 5432      TCP     LISTEN   postgres      812     127.0.0.1   postgres /usr/local/var/postgres   ┃│
@@ -173,10 +173,10 @@ In the table, where wrapping is not an option, long paths are elided in the midd
 
 ## Configuration
 
-PortScope reads an optional TOML config file from:
+PScope reads an optional TOML config file from:
 
-- macOS / Linux: `~/.config/portscope/config.toml`
-- Windows: `%APPDATA%\portscope\config.toml`
+- macOS / Linux: `~/.config/pscope/config.toml`
+- Windows: `%APPDATA%\pscope\config.toml`
 
 Example:
 
@@ -242,26 +242,26 @@ compact = false
 | Linux | Supported | `ss` (with `/proc` for process details) |
 | Windows | Not yet | — |
 
-Some process details (such as working directories of processes owned by other users) may require elevated permissions. PortScope never prompts for `sudo` on its own — re-run with `sudo` if you need full visibility.
+Some process details (such as working directories of processes owned by other users) may require elevated permissions. PScope never prompts for `sudo` on its own — re-run with `sudo` if you need full visibility.
 
 ## Security Notes
 
 - `kill` requires explicit confirmation by default.
 - The default signal is `SIGTERM`, never `SIGKILL`.
-- PortScope never invokes a shell. All external commands are run with argument arrays.
-- PortScope does not run as root by default and will not escalate privileges.
+- PScope never invokes a shell. All external commands are run with argument arrays.
+- PScope does not run as root by default and will not escalate privileges.
 
 ## Architecture
 
 ```
-cmd/portscope/        CLI entry (Cobra)
+cmd/pscope/        CLI entry (Cobra)
 internal/app/         Bubble Tea model / update / view
 internal/scanner/     Platform-specific port scanners and parsers
 internal/filter/      Filtering and sorting
 internal/config/      TOML config loading
 internal/clipboard/   Cross-platform clipboard
 internal/kill/        Signal mapping and process termination
-pkg/portscope/        Public types
+pkg/pscope/        Public types
 ```
 
 ## Development

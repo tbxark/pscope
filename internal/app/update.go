@@ -5,9 +5,9 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/tbxark/portscope/internal/filter"
-	"github.com/tbxark/portscope/internal/scanner"
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/internal/filter"
+	"github.com/tbxark/pscope/internal/scanner"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 const statusVisible = 3 * time.Second
@@ -495,12 +495,12 @@ func updateList(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func currentEntry(m Model) (portscope.PortEntry, bool) {
+func currentEntry(m Model) (pscope.PortEntry, bool) {
 	if len(m.filtered) == 0 {
-		return portscope.PortEntry{}, false
+		return pscope.PortEntry{}, false
 	}
 	if m.selectedIndex < 0 || m.selectedIndex >= len(m.filtered) {
-		return portscope.PortEntry{}, false
+		return pscope.PortEntry{}, false
 	}
 	return m.filtered[m.selectedIndex], true
 }
@@ -581,7 +581,7 @@ func truncate(s string, max int) string {
 
 const detailFieldCount = 12
 
-func detailFieldValue(e portscope.PortEntry, idx int) string {
+func detailFieldValue(e pscope.PortEntry, idx int) string {
 	fields := detailFields(e)
 	if idx < 0 || idx >= len(fields) {
 		return ""
@@ -594,7 +594,7 @@ type detailField struct {
 	Value string
 }
 
-func detailFields(e portscope.PortEntry) []detailField {
+func detailFields(e pscope.PortEntry) []detailField {
 	cmd := ""
 	if len(e.CommandLine) > 0 {
 		cmd = joinCmd(e.CommandLine)
@@ -623,7 +623,7 @@ func detailFields(e portscope.PortEntry) []detailField {
 	}
 }
 
-func detailAllText(e portscope.PortEntry) string {
+func detailAllText(e pscope.PortEntry) string {
 	fields := detailFields(e)
 	var b []byte
 	for _, f := range fields {

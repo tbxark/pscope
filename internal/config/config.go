@@ -79,7 +79,7 @@ func Path() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "portscope", "config.toml"), nil
+	return filepath.Join(dir, "pscope", "config.toml"), nil
 }
 
 func Load() (Config, error) {

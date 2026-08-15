@@ -3,7 +3,7 @@ package scanner
 import (
 	"testing"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 func TestSplitAddrPort(t *testing.T) {
@@ -83,21 +83,21 @@ func TestParseLSOFFieldOutput(t *testing.T) {
 	if listen.PID != 1001 || listen.ProcessName != "myserver" || listen.User != "alice" {
 		t.Errorf("listen process metadata wrong: %+v", listen)
 	}
-	if listen.Protocol != portscope.ProtocolTCP {
+	if listen.Protocol != pscope.ProtocolTCP {
 		t.Errorf("listen protocol got %q want tcp", listen.Protocol)
 	}
-	if listen.State != portscope.StateListen {
+	if listen.State != pscope.StateListen {
 		t.Errorf("listen state got %q want LISTEN", listen.State)
 	}
 	if listen.LocalAddress != "0.0.0.0" || listen.LocalPort != 8080 {
 		t.Errorf("listen local got %s:%d want 0.0.0.0:8080", listen.LocalAddress, listen.LocalPort)
 	}
-	if listen.Source != portscope.SourceLSOF {
+	if listen.Source != pscope.SourceLSOF {
 		t.Errorf("source got %q want lsof", listen.Source)
 	}
 
 	estab := entries[1]
-	if estab.State != portscope.StateEstablished {
+	if estab.State != pscope.StateEstablished {
 		t.Errorf("estab state got %q", estab.State)
 	}
 	if estab.LocalPort != 54321 || estab.RemotePort != 5432 {
@@ -111,10 +111,10 @@ func TestParseLSOFFieldOutput(t *testing.T) {
 	if udp.PID != 2002 || udp.ProcessName != "dnsproxy" {
 		t.Errorf("udp process metadata wrong: %+v", udp)
 	}
-	if udp.Protocol != portscope.ProtocolUDP {
+	if udp.Protocol != pscope.ProtocolUDP {
 		t.Errorf("udp protocol got %q", udp.Protocol)
 	}
-	if udp.State != portscope.StateUnknown {
+	if udp.State != pscope.StateUnknown {
 		t.Errorf("udp state got %q want UNKNOWN", udp.State)
 	}
 	if udp.LocalPort != 53 {
@@ -150,7 +150,7 @@ func TestParseSSOutput(t *testing.T) {
 	}
 
 	v4Listen := entries[0]
-	if v4Listen.Protocol != portscope.ProtocolTCP || v4Listen.State != portscope.StateListen {
+	if v4Listen.Protocol != pscope.ProtocolTCP || v4Listen.State != pscope.StateListen {
 		t.Errorf("v4 listen wrong: %+v", v4Listen)
 	}
 	if v4Listen.LocalAddress != "0.0.0.0" || v4Listen.LocalPort != 22 {
@@ -159,7 +159,7 @@ func TestParseSSOutput(t *testing.T) {
 	if v4Listen.PID != 900 || v4Listen.ProcessName != "sshd" {
 		t.Errorf("v4 listen process got pid=%d name=%q", v4Listen.PID, v4Listen.ProcessName)
 	}
-	if v4Listen.Source != portscope.SourceSS {
+	if v4Listen.Source != pscope.SourceSS {
 		t.Errorf("source got %q want ss", v4Listen.Source)
 	}
 
@@ -169,10 +169,10 @@ func TestParseSSOutput(t *testing.T) {
 	}
 
 	udp := entries[2]
-	if udp.Protocol != portscope.ProtocolUDP {
+	if udp.Protocol != pscope.ProtocolUDP {
 		t.Errorf("udp protocol got %q", udp.Protocol)
 	}
-	if udp.State != portscope.StateUnknown {
+	if udp.State != pscope.StateUnknown {
 		t.Errorf("udp state got %q want UNKNOWN", udp.State)
 	}
 	if udp.ProcessName != "dhclient" {
@@ -180,7 +180,7 @@ func TestParseSSOutput(t *testing.T) {
 	}
 
 	estab := entries[3]
-	if estab.State != portscope.StateEstablished {
+	if estab.State != pscope.StateEstablished {
 		t.Errorf("estab state got %q", estab.State)
 	}
 	if estab.RemoteAddress != "1.2.3.4" || estab.RemotePort != 443 {

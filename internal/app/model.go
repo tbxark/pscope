@@ -7,11 +7,11 @@ import (
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/tbxark/portscope/internal/config"
-	"github.com/tbxark/portscope/internal/filter"
-	"github.com/tbxark/portscope/internal/kill"
-	"github.com/tbxark/portscope/internal/scanner"
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/internal/config"
+	"github.com/tbxark/pscope/internal/filter"
+	"github.com/tbxark/pscope/internal/kill"
+	"github.com/tbxark/pscope/internal/scanner"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type Options struct {
@@ -35,8 +35,8 @@ type Options struct {
 type Model struct {
 	width, height int
 
-	entries       []portscope.PortEntry
-	filtered      []portscope.PortEntry
+	entries       []pscope.PortEntry
+	filtered      []pscope.PortEntry
 	selectedIndex int
 	offset        int
 
@@ -67,7 +67,7 @@ type Model struct {
 	lastScanAt   time.Time
 	scanDuration time.Duration
 	warnings     []string
-	errors       []portscope.ScanError
+	errors       []pscope.ScanError
 	err          error
 
 	config config.Config

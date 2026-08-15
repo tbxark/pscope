@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 // parseLSOFFieldOutput parses `lsof -F pcuLnPTt` style output.
@@ -18,12 +18,12 @@ import (
 //   P = protocol, e.g. TCP / UDP
 //   n = name, e.g. *:8080, 127.0.0.1:5432->1.2.3.4:443
 //   T = TCP state line such as "TST=LISTEN"
-func parseLSOFFieldOutput(raw string) ([]portscope.PortEntry, error) {
+func parseLSOFFieldOutput(raw string) ([]pscope.PortEntry, error) {
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}
 
-	var entries []portscope.PortEntry
+	var entries []pscope.PortEntry
 
 	var (
 		curPID     int
@@ -75,20 +75,20 @@ func parseLSOFFieldOutput(raw string) ([]portscope.PortEntry, error) {
 			raddr, rport, _ = splitAddrPort(remote)
 		}
 
-		state := portscope.StateUnknown
+		state := pscope.StateUnknown
 		switch strings.ToUpper(fr.state) {
 		case "LISTEN":
-			state = portscope.StateListen
+			state = pscope.StateListen
 		case "ESTABLISHED":
-			state = portscope.StateEstablished
+			state = pscope.StateEstablished
 		case "CLOSE_WAIT":
-			state = portscope.StateCloseWait
+			state = pscope.StateCloseWait
 		case "TIME_WAIT":
-			state = portscope.StateTimeWait
+			state = pscope.StateTimeWait
 		}
 
-		entry := portscope.PortEntry{
-			Protocol:      portscope.Protocol(proto),
+		entry := pscope.PortEntry{
+			Protocol:      pscope.Protocol(proto),
 			LocalAddress:  laddr,
 			LocalPort:     lport,
 			RemoteAddress: raddr,
@@ -97,7 +97,7 @@ func parseLSOFFieldOutput(raw string) ([]portscope.PortEntry, error) {
 			PID:           curPID,
 			ProcessName:   curCommand,
 			User:          curUser,
-			Source:        portscope.SourceLSOF,
+			Source:        pscope.SourceLSOF,
 		}
 		entries = append(entries, entry)
 	}

@@ -12,12 +12,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/tbxark/portscope/internal/app"
-	"github.com/tbxark/portscope/internal/config"
-	"github.com/tbxark/portscope/internal/filter"
-	"github.com/tbxark/portscope/internal/kill"
-	"github.com/tbxark/portscope/internal/scanner"
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/internal/app"
+	"github.com/tbxark/pscope/internal/config"
+	"github.com/tbxark/pscope/internal/filter"
+	"github.com/tbxark/pscope/internal/kill"
+	"github.com/tbxark/pscope/internal/scanner"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 var version = "dev"
@@ -44,7 +44,7 @@ type flags struct {
 func newRootCmd() *cobra.Command {
 	f := &flags{}
 	cmd := &cobra.Command{
-		Use:           "portscope",
+		Use:           "pscope",
 		Short:         "TUI for inspecting local port usage",
 		Version:       version,
 		SilenceUsage:  true,
@@ -76,7 +76,7 @@ func newRootCmd() *cobra.Command {
 
 func run(cmd *cobra.Command, f *flags) error {
 	if f.showVersion {
-		fmt.Fprintf(cmd.OutOrStdout(), "portscope %s\n", version)
+		fmt.Fprintf(cmd.OutOrStdout(), "pscope %s\n", version)
 		return nil
 	}
 
@@ -265,7 +265,7 @@ func buildFilterOptions(f *flags, cfg config.Config, effectiveListen, effectiveA
 	}
 }
 
-func renderTable(w io.Writer, entries []portscope.PortEntry) {
+func renderTable(w io.Writer, entries []pscope.PortEntry) {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(tw, "PORT\tPROTO\tSTATE\tPID\tPROCESS\tUSER\tADDRESS\tDIR")
 	for _, e := range entries {

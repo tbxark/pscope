@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 type darwinScanner struct{}
@@ -20,9 +20,9 @@ func newDarwinScanner() Scanner {
 	return &darwinScanner{}
 }
 
-func (s *darwinScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.ScanResult, error) {
+func (s *darwinScanner) Scan(ctx context.Context, opts ScanOptions) (pscope.ScanResult, error) {
 	start := time.Now()
-	result := portscope.ScanResult{ScannedAt: start}
+	result := pscope.ScanResult{ScannedAt: start}
 
 	cmdCtx, cancel := context.WithTimeout(ctx, applyDefaultTimeout(opts.Timeout))
 	defer cancel()
@@ -45,7 +45,7 @@ func (s *darwinScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.S
 	entries = filterEntries(entries, opts)
 
 	for i := range entries {
-		entries[i].IsLoopback, entries[i].IsExternal = portscope.ClassifyAddress(entries[i].LocalAddress)
+		entries[i].IsLoopback, entries[i].IsExternal = pscope.ClassifyAddress(entries[i].LocalAddress)
 	}
 
 	if opts.ResolveProcess || opts.ResolveCWD {
@@ -59,7 +59,7 @@ func (s *darwinScanner) Scan(ctx context.Context, opts ScanOptions) (portscope.S
 	return result, nil
 }
 
-func resolveProcessesDarwin(ctx context.Context, entries []portscope.PortEntry, opts ScanOptions, result *portscope.ScanResult) {
+func resolveProcessesDarwin(ctx context.Context, entries []pscope.PortEntry, opts ScanOptions, result *pscope.ScanResult) {
 	pids := make(map[int]struct{})
 	for _, e := range entries {
 		if e.PID > 0 {
@@ -79,7 +79,7 @@ func resolveProcessesDarwin(ctx context.Context, entries []portscope.PortEntry, 
 	var (
 		mu      sync.Mutex
 		details = make(map[int]procDetails, len(pids))
-		errs    []portscope.ScanError
+		errs    []pscope.ScanError
 	)
 
 	sem := make(chan struct{}, 8) // SPEC 20.3 caps detail resolution concurrency.
@@ -99,14 +99,14 @@ func resolveProcessesDarwin(ctx context.Context, entries []portscope.PortEntry, 
 					d.exe = exe
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "ps comm", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "ps comm", Err: err.Error()})
 					mu.Unlock()
 				}
 				if cmd, err := psCommand(ctx, pid); err == nil {
 					d.cmd = cmd
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "ps command", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "ps command", Err: err.Error()})
 					mu.Unlock()
 				}
 			}
@@ -115,7 +115,7 @@ func resolveProcessesDarwin(ctx context.Context, entries []portscope.PortEntry, 
 					d.cwd = cwd
 				} else {
 					mu.Lock()
-					errs = append(errs, portscope.ScanError{PID: pid, Op: "lsof cwd", Err: err.Error()})
+					errs = append(errs, pscope.ScanError{PID: pid, Op: "lsof cwd", Err: err.Error()})
 					mu.Unlock()
 				}
 			}

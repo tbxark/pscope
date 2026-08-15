@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/tbxark/portscope/pkg/portscope"
+	"github.com/tbxark/pscope/pkg/pscope"
 )
 
 func withFakeWriter(t *testing.T, fn func(string) error) {
@@ -57,11 +57,11 @@ func TestCopyPath(t *testing.T) {
 }
 
 func TestCopyEntrySummary(t *testing.T) {
-	entry := portscope.PortEntry{
-		Protocol:     portscope.ProtocolTCP,
+	entry := pscope.PortEntry{
+		Protocol:     pscope.ProtocolTCP,
 		LocalAddress: "127.0.0.1",
 		LocalPort:    8080,
-		State:        portscope.StateListen,
+		State:        pscope.StateListen,
 		PID:          1234,
 		ProcessName:  "java",
 	}
