@@ -11,6 +11,7 @@ type KeyMap struct {
 	Home           key.Binding
 	End            key.Binding
 	Search         key.Binding
+	ProcFilter     key.Binding
 	Esc            key.Binding
 	Refresh        key.Binding
 	ToggleAll      key.Binding
@@ -65,6 +66,10 @@ func DefaultKeyMap() KeyMap {
 		Search: key.NewBinding(
 			key.WithKeys("/"),
 			key.WithHelp("/", "search"),
+		),
+		ProcFilter: key.NewBinding(
+			key.WithKeys("f"),
+			key.WithHelp("f", "filter by process"),
 		),
 		Esc: key.NewBinding(
 			key.WithKeys("esc"),

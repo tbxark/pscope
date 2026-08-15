@@ -90,12 +90,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 const (
-	tableBodyTopY  = 3
+	// Row 0 is the panel's top border and row 1 the column header, so the first
+	// data row lands on screen row 2.
+	tableBodyTopY  = 2
 	doubleClickGap = 400 * time.Millisecond
 )
 
 func updateMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
-	if m.searchMode || m.helpMode || m.detailMode || m.confirmKill {
+	if m.confirmKill {
+		return m, nil
+	}
+	if m.helpMode {
+		if msg.Action == tea.MouseActionPress {
+			switch msg.Button {
+			case tea.MouseButtonWheelUp:
+				if m.helpOffset > 0 {
+					m.helpOffset--
+				}
+			case tea.MouseButtonWheelDown:
+				m.helpOffset++
+			}
+		}
+		return m, nil
+	}
+	if m.detailMode {
+		return updateDetailMouse(m, msg)
+	}
+	if m.searchMode || m.procMode {
 		return m, nil
 	}
 	if msg.Action != tea.MouseActionPress {
@@ -131,24 +152,32 @@ func updateMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// updateDetailMouse lets the wheel walk through the fields of the open detail
+// modal instead of scrolling the list hidden behind it.
+func updateDetailMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if msg.Action != tea.MouseActionPress {
+		return m, nil
+	}
+	switch msg.Button {
+	case tea.MouseButtonWheelUp:
+		if m.detailIndex > 0 {
+			m.detailIndex--
+		}
+	case tea.MouseButtonWheelDown:
+		if m.detailIndex < detailFieldCount-1 {
+			m.detailIndex++
+		}
+	}
+	return m, nil
+}
+
 func rowAtY(m Model, y int) (int, bool) {
 	if y < tableBodyTopY {
 		return 0, false
 	}
-	rowsAvail := m.height - 7
-	if rowsAvail < 3 {
-		rowsAvail = 3
-	}
-	start := 0
-	if m.selectedIndex >= rowsAvail {
-		start = m.selectedIndex - rowsAvail + 1
-	}
+	start, end := m.viewport()
 	idx := start + (y - tableBodyTopY)
-	if idx < 0 || idx >= len(m.filtered) {
-		return 0, false
-	}
-	end := start + rowsAvail
-	if idx >= end {
+	if idx < start || idx >= end {
 		return 0, false
 	}
 	return idx, true
@@ -158,9 +187,11 @@ func updateKey(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.searchMode {
 		return updateSearch(m, msg)
 	}
+	if m.procMode {
+		return updateProcFilter(m, msg)
+	}
 	if m.helpMode {
-		m.helpMode = false
-		return m, nil
+		return updateHelp(m, msg)
 	}
 	if m.confirmKill {
 		return updateConfirm(m, msg)
@@ -173,6 +204,8 @@ func updateKey(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func updateSearch(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
+	case "ctrl+c":
+		return m, tea.Quit
 	case "esc":
 		m.searchMode = false
 		m.input.Blur()
@@ -191,6 +224,58 @@ func updateSearch(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	applyFiltersAndSort(&m)
 	clampSelection(&m)
 	return m, cmd
+}
+
+// updateProcFilter edits the process-name filter live, btop style: enter keeps
+// it, esc abandons it and restores the list.
+func updateProcFilter(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "ctrl+c":
+		return m, tea.Quit
+	case "esc":
+		m.procMode = false
+		m.procInput.Blur()
+		m.procInput.SetValue("")
+		m.procFilter = ""
+		applyFiltersAndSort(&m)
+		clampSelection(&m)
+		return m, nil
+	case "enter":
+		m.procMode = false
+		m.procInput.Blur()
+		m.procFilter = m.procInput.Value()
+		applyFiltersAndSort(&m)
+		clampSelection(&m)
+		return m, nil
+	}
+	var cmd tea.Cmd
+	m.procInput, cmd = m.procInput.Update(msg)
+	m.procFilter = m.procInput.Value()
+	applyFiltersAndSort(&m)
+	clampSelection(&m)
+	return m, cmd
+}
+
+// updateHelp scrolls the help modal; any other key dismisses it.
+func updateHelp(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "up", "k":
+		m.helpOffset--
+	case "down", "j":
+		m.helpOffset++
+	case "pgup":
+		m.helpOffset -= 5
+	case "pgdown":
+		m.helpOffset += 5
+	default:
+		m.helpMode = false
+		m.helpOffset = 0
+		return m, nil
+	}
+	if m.helpOffset < 0 {
+		m.helpOffset = 0
+	}
+	return m, nil
 }
 
 func updateConfirm(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -216,7 +301,7 @@ func updateDetail(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	switch msg.String() {
-	case "esc", "d":
+	case "esc", "d", "enter":
 		m.detailMode = false
 		m.detailIndex = 0
 		return m, nil
@@ -286,10 +371,18 @@ func updateList(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.input.SetValue(m.query)
 		m.input.CursorEnd()
 		return m, nil
+	case "f":
+		m.procMode = true
+		m.procInput.Focus()
+		m.procInput.SetValue(m.procFilter)
+		m.procInput.CursorEnd()
+		return m, nil
 	case "esc":
-		if m.query != "" {
+		if m.query != "" || m.procFilter != "" {
 			m.query = ""
 			m.input.SetValue("")
+			m.procFilter = ""
+			m.procInput.SetValue("")
 			applyFiltersAndSort(&m)
 			clampSelection(&m)
 		}
@@ -428,6 +521,7 @@ func clampSelection(m *Model) {
 func applyFiltersAndSort(m *Model) {
 	opts := filter.Options{
 		Query:       m.query,
+		Process:     m.procFilter,
 		Mode:        m.filterMode,
 		Protocol:    m.protocol,
 		Exposure:    m.exposure,
@@ -472,10 +566,7 @@ func nextSortField(f filter.SortField) filter.SortField {
 }
 
 func pageSize(m Model) int {
-	if m.height <= 8 {
-		return 5
-	}
-	return m.height - 6
+	return m.rowsAvailable()
 }
 
 func truncate(s string, max int) string {
@@ -554,4 +645,3 @@ func joinCmd(parts []string) string {
 	}
 	return out
 }
-

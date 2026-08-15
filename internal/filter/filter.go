@@ -31,7 +31,10 @@ const (
 )
 
 type Options struct {
-	Query       string
+	Query string
+	// Process narrows the list to entries whose process name contains it,
+	// independently of the broader Query.
+	Process     string
 	Mode        Mode
 	Protocol    ProtocolFilter
 	Exposure    Exposure
@@ -51,6 +54,7 @@ func CommonPortsSet(ports []int) map[int]bool {
 
 func Apply(entries []portscope.PortEntry, opts Options) []portscope.PortEntry {
 	query := strings.ToLower(strings.TrimSpace(opts.Query))
+	process := strings.ToLower(strings.TrimSpace(opts.Process))
 	out := make([]portscope.PortEntry, 0, len(entries))
 	for _, e := range entries {
 		if opts.Mode == ModeListening {
@@ -88,6 +92,9 @@ func Apply(entries []portscope.PortEntry, opts Options) []portscope.PortEntry {
 			if opts.CommonPorts == nil || !opts.CommonPorts[e.LocalPort] {
 				continue
 			}
+		}
+		if process != "" && !strings.Contains(strings.ToLower(e.ProcessName), process) {
+			continue
 		}
 		if query != "" && !matchQuery(e, query) {
 			continue

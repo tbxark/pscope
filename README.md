@@ -8,12 +8,16 @@ PortScope is built with Go and [Bubble Tea](https://github.com/charmbracelet/bub
 
 - Listening and established TCP/UDP connections at a glance
 - Process name, PID, user, executable path, and working directory per port
-- Live search across port, process, PID, user, address, path, and command line
+- btop-style panel: the title, active filters, view settings, and key hints all live in the border, so no screen row is spent on chrome
+- Live filter by process name with `f`, edited inline in the border
+- Live search across port, process, PID, user, address, path, and command line with `/`
 - Sort by port, PID, process, protocol, address, user, or state
 - Quick filters: listening only, TCP/UDP, external vs. localhost, common dev ports
-- Detail view with per-field copy
+- Detail popup with per-field copy, opened over the list instead of replacing it
 - Safe `kill` with confirmation and configurable signal (defaults to `SIGTERM`)
 - Mouse support: click to select, double-click to open details, scroll wheel to navigate
+- Colour-coded table with a scrollbar, so protocol, state, and exposure read at a glance
+- Long paths stay readable: the popup wraps them in full, the table elides their middle
 - Auto-refresh via `--watch`
 - JSON output for scripting (`--json`)
 - Plain table output for pipes (`--no-tui`)
@@ -102,6 +106,33 @@ portscope --no-tui --listen
 | `-h, --help` | Show help |
 | `-v, --version` | Show version |
 
+## Interface
+
+The list is drawn as one panel whose borders carry the interface, btop style:
+
+```
+╭─┐portscope┌─┐f filter┌─┐/ search┌─┐a listening┌─┐s port↑┌───┐tcp 27  udp 7  listen 34┌─┐01:03:23┌─╮
+│ PORT      PROTO   STATE    PROCESS       PID     ADDRESS     USER     DIRECTORY                 ↑│
+│ 3722      UDP     UNKNOWN  rapportd      655     0.0.0.0     tbxark   /                         ┃│
+│ 5432      TCP     LISTEN   postgres      812     127.0.0.1   postgres /usr/local/var/postgres   ┃│
+╰─┘↑↓ select└─┘↵ info└─┘c copy└─┘k kill└─┘r refresh└─┘? help└─┘q quit└──────────────────────┘1/34└─╯
+```
+
+The top border shows the panel name, the two filters, and the current view settings; the bottom border shows the available actions and your position in the list. Each label highlights the key that drives it. Labels are dropped from the middle outwards as the terminal narrows, so the panel name and the position counter survive longest.
+
+Pressing `f` turns the filter label into an inline editor (`┐f postgres_ ↵┌`) that narrows the list by process name as you type. `Enter` keeps the filter, `Esc` abandons it. `/` works the same way but searches every field.
+
+### `f` vs `/`
+
+Both are live substring matches; they differ only in how much they look at, and they combine with AND.
+
+| | Matches against |
+|---|---|
+| `f` | Process name only |
+| `/` | Port, process name, PID, user, address, working directory, executable path, command line |
+
+`f` is the precise one. `/ node` also matches every process whose working directory happens to contain `node_modules`, and `/ 3000` matches PID 13000 and any path containing `3000`; `f node` matches only processes actually named `node`. Use `/` to cast a wide net, `f` to pin down a program — or both at once: `f node` plus `/ 8080` gives you node processes on a port containing 8080.
+
 ## Keyboard Shortcuts
 
 | Key | Action |
@@ -109,8 +140,9 @@ portscope --no-tui --listen
 | `↑` / `↓` / `j` / `k` | Move selection |
 | `PgUp` / `PgDn` | Page up / down |
 | `Home` / `End` | Jump to first / last |
-| `/` | Search |
-| `Esc` | Exit search / Back |
+| `f` | Filter by process name |
+| `/` | Search every field |
+| `Esc` | Clear filters / Back |
 | `r` | Refresh |
 | `a` | Toggle listening / all |
 | `t` | Toggle TCP filter |
@@ -119,7 +151,7 @@ portscope --no-tui --listen
 | `l` | Only localhost |
 | `s` | Cycle sort field |
 | `S` | Toggle asc / desc |
-| `d` / `Enter` | Open details |
+| `d` / `Enter` | Open the detail popup (same keys close it) |
 | `c` | Copy row summary |
 | `p` | Copy PID |
 | `o` | Copy port |
@@ -129,11 +161,15 @@ portscope --no-tui --listen
 | `?` | Help |
 | `q` / `Ctrl+C` | Quit |
 
+Inside the detail popup, `↑`/`↓` walk the fields, `c` copies the selected field, `y` copies them all, and `Esc` closes. Values too long for one line wrap across several, indented under the value column; a value long enough to crowd out every other field (a big command line, say) is capped with an `…` — `c` still copies it in full.
+
+In the table, where wrapping is not an option, long paths are elided in the middle rather than the tail, so `/Users/tbxark/Library/Containers/com.apple.WeChat` shows as `/Users/…/com.apple.WeChat` instead of losing the part that names the app. The help popup scrolls with `↑`/`↓` when the terminal is too short to show it in one go; any other key closes it.
+
 ### Mouse
 
 - Single click: select row
-- Double click: open detail view
-- Scroll wheel: move selection
+- Double click: open the detail popup
+- Scroll wheel: move selection, or move between fields while a popup is open
 
 ## Configuration
 
@@ -167,6 +203,7 @@ executable = false
 command = false
 
 [theme]
+# rounded (default), normal, thick, or double — used for the popup frames
 border = "rounded"
 compact = false
 ```

@@ -43,12 +43,17 @@ type Model struct {
 	query       string
 	queryBuffer string
 
+	// procFilter narrows the list by process name, driven by the "f" key.
+	procFilter string
+
 	searchMode  bool
+	procMode    bool
 	detailMode  bool
 	helpMode    bool
 	confirmKill bool
 
 	detailIndex int
+	helpOffset  int
 
 	filterMode filter.Mode
 	protocol   filter.ProtocolFilter
@@ -82,7 +87,8 @@ type Model struct {
 	statusMsg   string
 	statusMsgAt time.Time
 
-	input textinput.Model
+	input     textinput.Model
+	procInput textinput.Model
 
 	lastClickAt  time.Time
 	lastClickIdx int
@@ -138,13 +144,19 @@ func New(opts Options) Model {
 		s = scanner.NewScanner()
 	}
 
+	// Both inputs are edited inline in the panel border, so they carry no
+	// prompt or placeholder of their own.
 	ti := textinput.New()
-	ti.Placeholder = "filter..."
 	ti.CharLimit = 256
-	ti.Prompt = "/ "
+	ti.Prompt = ""
 	if opts.InitialQuery != "" {
 		ti.SetValue(opts.InitialQuery)
 	}
+
+	// btop-style process filter, edited inline in the top border.
+	pi := textinput.New()
+	pi.CharLimit = 64
+	pi.Prompt = ""
 
 	m := Model{
 		entries:       nil,
@@ -171,6 +183,7 @@ func New(opts Options) Model {
 		initialPID:    opts.PID,
 		watchInterval: opts.Watch,
 		input:         ti,
+		procInput:     pi,
 	}
 	return m
 }
