@@ -26,16 +26,20 @@ type columnDef struct {
 	// Shorten overrides how an oversized value is cut down to the column
 	// width. Paths use it to elide their middle instead of their tail.
 	Shorten func(s string, width int) string
+	// SortBy is the field a click on the column header sorts by. Sortable
+	// tells SortPort — which is the zero value — apart from "not sortable".
+	SortBy   filter.SortField
+	Sortable bool
 }
 
 func columnDefs() []columnDef {
 	return []columnDef{
 		{Title: "Port", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.Port }, Value: func(e pscope.PortEntry) string {
 			return fmt.Sprintf("%d", e.LocalPort)
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellPort }},
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellPort }, SortBy: filter.SortPort, Sortable: true},
 		{Title: "Proto", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.Proto }, Value: func(e pscope.PortEntry) string {
 			return strings.ToUpper(string(e.Protocol))
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
+		}, SortBy: filter.SortProto, Sortable: true, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
 			if e.Protocol == pscope.ProtocolUDP {
 				return t.CellUDP
 			}
@@ -43,7 +47,7 @@ func columnDefs() []columnDef {
 		}},
 		{Title: "State", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.State }, Value: func(e pscope.PortEntry) string {
 			return string(e.State)
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
+		}, SortBy: filter.SortState, Sortable: true, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
 			switch e.State {
 			case pscope.StateListen:
 				return t.CellListen
@@ -55,13 +59,13 @@ func columnDefs() []columnDef {
 		}},
 		{Title: "Process", Min: 8, Weight: 3, Enabled: func(c config.ColumnsConfig) bool { return c.Process }, Value: func(e pscope.PortEntry) string {
 			return e.ProcessName
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellProcess }},
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellProcess }, SortBy: filter.SortProcess, Sortable: true},
 		{Title: "PID", Min: 6, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.PID }, Value: func(e pscope.PortEntry) string {
 			return fmt.Sprintf("%d", e.PID)
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellMuted }},
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellMuted }, SortBy: filter.SortPID, Sortable: true},
 		{Title: "Address", Min: 9, Weight: 2, Enabled: func(c config.ColumnsConfig) bool { return c.Address }, Value: func(e pscope.PortEntry) string {
 			return e.LocalAddress
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
+		}, SortBy: filter.SortAddress, Sortable: true, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style {
 			if e.IsExternal {
 				return t.CellExposed
 			}
@@ -69,7 +73,7 @@ func columnDefs() []columnDef {
 		}},
 		{Title: "User", Min: 5, Weight: 1, Enabled: func(c config.ColumnsConfig) bool { return c.User }, Value: func(e pscope.PortEntry) string {
 			return e.User
-		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellMuted }},
+		}, Style: func(t Theme, e pscope.PortEntry) lipgloss.Style { return t.CellMuted }, SortBy: filter.SortUser, Sortable: true},
 		{Title: "Directory", Min: 8, Weight: 4, Enabled: func(c config.ColumnsConfig) bool { return c.Directory }, Value: func(e pscope.PortEntry) string {
 			return e.WorkingDir
 		}, Shorten: truncatePath},
@@ -138,11 +142,11 @@ func (m Model) viewport() (start, end int) {
 	return start, end
 }
 
-// renderTopFrame draws the top border with the panel name, the live filters,
-// and the current view settings embedded in it.
-func (m Model) renderTopFrame() string {
-	left := []tab{
-		m.tabOf("", "pscope"),
+// topFrameTabs builds the top border's tabs: the panel name, the live filters,
+// and the current view settings.
+func (m Model) topFrameTabs() (left, right []tab) {
+	left = []tab{
+		m.tabOf("", "", "pscope"),
 		m.procFilterTab(),
 		m.searchTab(),
 	}
@@ -151,39 +155,46 @@ func (m Model) renderTopFrame() string {
 	if m.filterMode == filter.ModeAll {
 		mode = "all"
 	}
-	left = append(left, m.tabValue("a", "", mode))
+	left = append(left, m.tabValue("a", "a", "", mode))
 
 	arrow := "↑"
 	if m.sortDesc {
 		arrow = "↓"
 	}
-	left = append(left, m.tabValue("s", "", m.sortField.String()+arrow))
+	left = append(left, m.tabValue("s", "s", "", m.sortField.String()+arrow))
 
 	switch m.protocol {
 	case filter.ProtoTCP:
-		left = append(left, m.tabValue("t", "", "tcp"))
+		left = append(left, m.tabValue("t", "t", "", "tcp"))
 	case filter.ProtoUDP:
-		left = append(left, m.tabValue("u", "", "udp"))
+		left = append(left, m.tabValue("u", "u", "", "udp"))
 	}
 	switch m.exposure {
 	case filter.ExposureExternal:
-		left = append(left, m.tabValue("e", "", "external"))
+		left = append(left, m.tabValue("e", "e", "", "external"))
 	case filter.ExposureLocalhost:
-		left = append(left, m.tabValue("l", "", "localhost"))
+		left = append(left, m.tabValue("l", "l", "", "localhost"))
 	}
 	if m.onlyCommon {
-		left = append(left, m.tabOf("", "common"))
+		left = append(left, m.tabOf("", "", "common"))
 	}
 
 	tcp, udp, listen, ext := countSummary(m.entries)
-	right := []tab{
-		m.tabOf("", fmt.Sprintf("tcp %d  udp %d  listen %d  ext %d", tcp, udp, listen, ext)),
+	right = []tab{
+		m.tabOf("", "", fmt.Sprintf("tcp %d  udp %d  listen %d  ext %d", tcp, udp, listen, ext)),
 	}
 	if m.loading {
 		right = append(right, rawTab(m.theme.Loading.Render("scanning…")))
 	} else if !m.lastScanAt.IsZero() {
-		right = append(right, m.tabOf("", m.lastScanAt.Format("15:04:05")))
+		right = append(right, m.tabOf("", "", m.lastScanAt.Format("15:04:05")))
 	}
+	return left, right
+}
+
+// renderTopFrame draws the top border with the panel name, the live filters,
+// and the current view settings embedded in it.
+func (m Model) renderTopFrame() string {
+	left, right := m.topFrameTabs()
 	return m.frameLine(true, left, right)
 }
 
@@ -194,9 +205,9 @@ func (m Model) procFilterTab() tab {
 			m.procInput.View() + " " + m.theme.FrameTab.Render("↵"))
 	}
 	if m.procFilter == "" {
-		return m.tabOf("f", "filter")
+		return m.tabOf("f", "f", "filter")
 	}
-	return m.tabValue("f", "", m.procFilter)
+	return m.tabValue("f", "f", "", m.procFilter)
 }
 
 func (m Model) searchTab() tab {
@@ -205,28 +216,64 @@ func (m Model) searchTab() tab {
 			m.input.View() + " " + m.theme.FrameTab.Render("↵"))
 	}
 	if m.query == "" {
-		return m.tabOf("/", "search")
+		return m.tabOf("/", "/", "search")
 	}
-	return m.tabValue("/", "", m.query)
+	return m.tabValue("/", "/", "", m.query)
+}
+
+// bottomFrameTabs builds the bottom border's tabs: the action hints, each
+// clickable as the shortcut it advertises, plus the position counter.
+func (m Model) bottomFrameTabs() (left, right []tab) {
+	left = []tab{
+		m.tabOf("", "↑↓", "select"),
+		m.tabOf("enter", "↵", "info"),
+		m.tabOf("c", "c", "copy"),
+		m.tabOf("k", "k", "kill"),
+		m.tabOf("r", "r", "refresh"),
+		m.tabOf("?", "?", "help"),
+		m.tabOf("q", "q", "quit"),
+	}
+	if n := len(m.filtered); n > 0 {
+		right = append(right, m.tabValue("", "", "", fmt.Sprintf("%d/%d", m.selectedIndex+1, n)))
+	}
+	return left, right
 }
 
 // renderBottomFrame draws the bottom border with the action hints and the
 // position counter.
 func (m Model) renderBottomFrame() string {
-	left := []tab{
-		m.tabOf("↑↓", "select"),
-		m.tabOf("↵", "info"),
-		m.tabOf("c", "copy"),
-		m.tabOf("k", "kill"),
-		m.tabOf("r", "refresh"),
-		m.tabOf("?", "help"),
-		m.tabOf("q", "quit"),
-	}
-	var right []tab
-	if n := len(m.filtered); n > 0 {
-		right = append(right, m.tabValue("", "", fmt.Sprintf("%d/%d", m.selectedIndex+1, n)))
-	}
+	left, right := m.bottomFrameTabs()
 	return m.frameLine(false, left, right)
+}
+
+// tableHeaderY is the screen row carrying the column headers.
+const tableHeaderY = 1
+
+// headerFieldAt maps a click on the column header row to the sort field of the
+// column under it.
+func (m Model) headerFieldAt(x int) (filter.SortField, bool) {
+	cols, widths := m.tableLayout()
+	colX := 2 // left border plus the one-cell padding inside it
+	for i, c := range cols {
+		if c.Sortable && x >= colX && x < colX+widths[i] {
+			return c.SortBy, true
+		}
+		colX += widths[i] + 1
+	}
+	return 0, false
+}
+
+// sortByField switches the sort to f, flipping the direction when f is already
+// the active field — the behaviour a column header click promises.
+func (m Model) sortByField(f filter.SortField) Model {
+	if m.sortField == f {
+		m.sortDesc = !m.sortDesc
+	} else {
+		m.sortField = f
+		m.sortDesc = false
+	}
+	applyFiltersAndSort(&m)
+	return m
 }
 
 func (m Model) renderColumnHeader() string {
@@ -547,19 +594,48 @@ func detailWindow(rows []detailRow, field, visible int) (start, end int) {
 	return start, end
 }
 
+const detailLabelWidth = 12
+
+// detailLayout wraps the entry's fields and picks the visible slice of rows.
+// Rendering and mouse hit testing share it so a click always lands on the field
+// the user actually sees.
+func (m Model) detailLayout(entry pscope.PortEntry) (rows []detailRow, start, end, inner, valueWidth int) {
+	inner = m.modalWidth() - 6
+	valueWidth = inner - detailLabelWidth - 1
+	if valueWidth < 8 {
+		valueWidth = 8
+	}
+	// Reserve room for the title, the two rules, the hint line and the status.
+	chrome := 4
+	if m.statusMsg != "" && time.Since(m.statusMsgAt) < statusVisible {
+		chrome++
+	}
+	visible := m.modalBudget() - chrome
+	if visible < 1 {
+		visible = 1
+	}
+	rows = wrapDetailFields(detailFields(entry), detailLabelWidth, valueWidth)
+	start, end = detailWindow(rows, m.detailIndex, visible)
+	return rows, start, end, inner, valueWidth
+}
+
+// detailFieldAt maps a row inside the detail modal (0 being its first line) to
+// the field drawn there.
+func (m Model) detailFieldAt(entry pscope.PortEntry, relY int) (int, bool) {
+	rows, start, end, _, _ := m.detailLayout(entry)
+	i := relY - (1 + m.modalPad() + 2) // border, padding, title and rule
+	if i < 0 || start+i >= end {
+		return 0, false
+	}
+	return rows[start+i].field, true
+}
+
 func (m Model) renderDetail() string {
 	entry, ok := currentEntry(m)
 	if !ok {
 		return m.theme.Modal.Render(m.theme.Hint.Render("No entry selected — press esc to close."))
 	}
-	inner := m.modalWidth() - 6
-	fields := detailFields(entry)
-
-	const labelWidth = 12
-	valueWidth := inner - labelWidth - 1
-	if valueWidth < 8 {
-		valueWidth = 8
-	}
+	rows, start, end, inner, valueWidth := m.detailLayout(entry)
 
 	protoStyle := m.theme.CellTCP
 	if entry.Protocol == pscope.ProtocolUDP {
@@ -580,22 +656,9 @@ func (m Model) renderDetail() string {
 
 	showStatus := m.statusMsg != "" && time.Since(m.statusMsgAt) < statusVisible
 
-	// Reserve room for the title, the two rules, the hint line and the status.
-	chrome := 4
-	if showStatus {
-		chrome++
-	}
-	visible := m.modalBudget() - chrome
-	if visible < 1 {
-		visible = 1
-	}
-
-	rows := wrapDetailFields(fields, labelWidth, valueWidth)
-	start, end := detailWindow(rows, m.detailIndex, visible)
-
 	more := ""
 	if end-start < len(rows) {
-		more = m.theme.Hint.Render(fmt.Sprintf("%d/%d", m.detailIndex+1, len(fields)))
+		more = m.theme.Hint.Render(fmt.Sprintf("%d/%d", m.detailIndex+1, detailFieldCount))
 	} else {
 		more = m.theme.Hint.Render("esc close")
 	}
@@ -642,6 +705,8 @@ func (m Model) renderHelp() string {
 			{"d · enter", "open details"},
 			{"esc", "back / clear search"},
 			{"q · ctrl+c", "quit"},
+			{"click", "select row · tabs · headers"},
+			{"wheel", "scroll list"},
 		}},
 		{"Filter", []row{
 			{"f", "filter by process name"},

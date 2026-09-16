@@ -98,20 +98,10 @@ const (
 
 func updateMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if m.confirmKill {
-		return m, nil
+		return updateConfirmMouse(m, msg)
 	}
 	if m.helpMode {
-		if msg.Action == tea.MouseActionPress {
-			switch msg.Button {
-			case tea.MouseButtonWheelUp:
-				if m.helpOffset > 0 {
-					m.helpOffset--
-				}
-			case tea.MouseButtonWheelDown:
-				m.helpOffset++
-			}
-		}
-		return m, nil
+		return updateHelpMouse(m, msg)
 	}
 	if m.detailMode {
 		return updateDetailMouse(m, msg)
@@ -134,6 +124,17 @@ func updateMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.MouseButtonLeft:
+		// The border tabs are buttons: clicking one presses the shortcut it
+		// advertises, so mouse and keyboard share a single implementation.
+		if id := m.frameTabAt(msg.X, msg.Y); id != "" {
+			return updateKey(m, tabKeyMsg(id))
+		}
+		if msg.Y == tableHeaderY {
+			if field, ok := m.headerFieldAt(msg.X); ok {
+				return m.sortByField(field), nil
+			}
+			return m, nil
+		}
 		idx, ok := rowAtY(m, msg.Y)
 		if !ok {
 			return m, nil
@@ -152,8 +153,65 @@ func updateMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// frameTabAt returns the shortcut of the border tab covering a screen cell.
+func (m Model) frameTabAt(x, y int) string {
+	switch y {
+	case 0:
+		left, right := m.topFrameTabs()
+		return hitTab(m.frameHits(left, right), x)
+	case m.height - 1:
+		left, right := m.bottomFrameTabs()
+		return hitTab(m.frameHits(left, right), x)
+	}
+	return ""
+}
+
+// tabKeyMsg turns a tab's shortcut id back into the key message updateKey
+// expects.
+func tabKeyMsg(id string) tea.KeyMsg {
+	if id == "enter" {
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(id)}
+}
+
+// updateHelpMouse scrolls the help modal; a click dismisses it, matching the
+// "any key closes" hint.
+func updateHelpMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if msg.Action != tea.MouseActionPress {
+		return m, nil
+	}
+	switch msg.Button {
+	case tea.MouseButtonWheelUp:
+		if m.helpOffset > 0 {
+			m.helpOffset--
+		}
+	case tea.MouseButtonWheelDown:
+		m.helpOffset++
+	case tea.MouseButtonLeft:
+		m.helpMode = false
+		m.helpOffset = 0
+	}
+	return m, nil
+}
+
+// updateConfirmMouse cancels the kill when the click lands outside the dialog.
+// Cancelling is the safe reading of a stray click; there is nothing inside the
+// box to hit.
+func updateConfirmMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft {
+		return m, nil
+	}
+	modal := clampBlock(m.renderConfirm(), m.width, m.height)
+	if x, y, w, h := m.modalRect(modal); msg.X < x || msg.X >= x+w || msg.Y < y || msg.Y >= y+h {
+		m.confirmKill = false
+	}
+	return m, nil
+}
+
 // updateDetailMouse lets the wheel walk through the fields of the open detail
-// modal instead of scrolling the list hidden behind it.
+// modal instead of scrolling the list hidden behind it. A click selects the
+// field under the cursor, or closes the modal when it lands outside.
 func updateDetailMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if msg.Action != tea.MouseActionPress {
 		return m, nil
@@ -166,6 +224,22 @@ func updateDetailMouse(m Model, msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	case tea.MouseButtonWheelDown:
 		if m.detailIndex < detailFieldCount-1 {
 			m.detailIndex++
+		}
+	case tea.MouseButtonLeft:
+		entry, ok := currentEntry(m)
+		if !ok {
+			m.detailMode = false
+			return m, nil
+		}
+		modal := clampBlock(m.renderDetail(), m.width, m.height)
+		x, y, w, h := m.modalRect(modal)
+		if msg.X < x || msg.X >= x+w || msg.Y < y || msg.Y >= y+h {
+			m.detailMode = false
+			m.detailIndex = 0
+			return m, nil
+		}
+		if field, ok := m.detailFieldAt(entry, msg.Y-y); ok {
+			m.detailIndex = field
 		}
 	}
 	return m, nil

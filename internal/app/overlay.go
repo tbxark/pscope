@@ -130,7 +130,13 @@ func (m Model) withModal(background, modal string) string {
 	}
 	modal = clampBlock(modal, m.width, m.height)
 	bg := canvas(dim(background, m.theme.Dimmed), m.width, m.height)
-	x := (m.width - lipgloss.Width(modal)) / 2
-	y := (m.height - lipgloss.Height(modal)) / 2
+	x, y, _, _ := m.modalRect(modal)
 	return clampBlock(overlay(bg, modal, x, y), m.width, m.height)
+}
+
+// modalRect reports where withModal places an already-clamped modal, so mouse
+// hit testing can tell the modal apart from the dimmed background around it.
+func (m Model) modalRect(modal string) (x, y, w, h int) {
+	w, h = lipgloss.Width(modal), lipgloss.Height(modal)
+	return (m.width - w) / 2, (m.height - h) / 2, w, h
 }

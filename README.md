@@ -70,7 +70,7 @@ pscope --no-tui --listen    # plain table for pipes
 
 `f` matches process name only; `/` matches port, process, PID, user, address, path, and command. They combine with AND.
 
-Click to select, double-click for details, scroll to navigate.
+The mouse works too: click a row to select it, double-click for details, and scroll to navigate. The labels in the panel borders are buttons — click a filter tab to toggle it, click a column header to sort by it (again to reverse). Modals close on an outside click, and clicking a field in the detail popup selects it.
 
 ## Config
 
